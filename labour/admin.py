@@ -1,5 +1,5 @@
 from django.contrib import admin
-
+from django.db.models import Sum
 from .models import Labour, LabourAssignment, LabourEntry,DailySiteWork
 
 
@@ -59,7 +59,13 @@ class LabourEntryAdmin(admin.ModelAdmin):
         description="Remaining"
     )
     def remaining(self, obj):
-        return obj.wage - obj.paid_amount
+        # Sum up all payments made to this labour for this site on this specific day
+        total_paid_today = obj.labour.payments.filter(
+            site=obj.site,
+            payment_date=obj.date
+        ).aggregate(total=Sum('amount'))['total'] or 0
+        
+        return obj.wage - total_paid_today
     
 @admin.register(DailySiteWork)
 class DailySiteWorkAdmin(admin.ModelAdmin):
