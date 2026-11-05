@@ -13,8 +13,16 @@ from .views import (
     LabourAccountView,
 )
 
+from .attendance_views import SiteAttendanceRegisterView
+
 
 urlpatterns = [
+    
+    path(
+            "sites/<int:site_id>/attendance-register/",
+            SiteAttendanceRegisterView.as_view(),
+            name="site-attendance-register",
+        ),
 
     # ----------------------------------------
     # Labour master
