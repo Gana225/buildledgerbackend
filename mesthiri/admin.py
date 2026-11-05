@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.db.models import Sum
-from .models import Mesthiri, MesthiriAssignment, MesthiriEntry
+from .models import Mesthiri, MesthiriAssignment, MesthiriEntry, MesthiriPayment
 
 
 @admin.register(Mesthiri)
@@ -64,3 +64,8 @@ class MesthiriEntryAdmin(admin.ModelAdmin):
         ).aggregate(total=Sum('amount'))['total'] or 0
         
         return obj.wage - total_paid_today
+
+
+@admin.register(MesthiriPayment)
+class LabourPaymentDisplay(admin.ModelAdmin):
+    list_display = ["mesthiri", "site", "amount", "payment_date", "notes"]

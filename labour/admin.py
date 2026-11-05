@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.db.models import Sum
-from .models import Labour, LabourAssignment, LabourEntry,DailySiteWork
+from .models import Labour, LabourAssignment, LabourEntry,DailySiteWork, LabourPayment
 
 
 @admin.register(Labour)
@@ -70,3 +70,8 @@ class LabourEntryAdmin(admin.ModelAdmin):
 @admin.register(DailySiteWork)
 class DailySiteWorkAdmin(admin.ModelAdmin):
     list_display = ["site", "date", "work_description"]
+
+
+@admin.register(LabourPayment)
+class LabourPaymentDisplay(admin.ModelAdmin):
+    list_display = ["labour", "site", "amount", "payment_date", "notes"]
