@@ -1,4 +1,5 @@
-from django.contrib.auth import get_user_model
+from django.contrib.auth import get_user_model, password_validation
+from django.db.models.functions import Lower
 from rest_framework import serializers
 
 
@@ -32,6 +33,16 @@ class RegisterSerializer(serializers.ModelSerializer):
             })
 
         return attrs
+
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.annotate(normalized=Lower('email')).filter(normalized=value).exists():
+            raise serializers.ValidationError('This email is already registered.')
+        return value
+
+    def validate_password(self, value):
+        password_validation.validate_password(value)
+        return value
 
     def create(self, validated_data):
         validated_data.pop("password_confirm")

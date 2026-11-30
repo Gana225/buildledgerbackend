@@ -1,3 +1,4 @@
+from billing.permissions import SubscriptionPermission
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -23,7 +24,7 @@ class SiteAccountingView(
     generics.RetrieveAPIView
 ):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
     serializer_class = SiteAccountingSerializer
 
     def get_queryset(self):
@@ -54,7 +55,7 @@ class SiteAccountingView(
         )
     
 class MainDashboardView(generics.GenericAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
     serializer_class = MainDashboardSerializer
 
     def get(self, request):
@@ -72,7 +73,7 @@ class MainDashboardView(generics.GenericAPIView):
 
 
 class SiteDashboardView(generics.GenericAPIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
     serializer_class = SiteDashboardSerializer
 
     def get(self, request, site_id):
@@ -108,7 +109,7 @@ from mesthiri.models import Mesthiri, MesthiriEntry, MesthiriPayment
 
 
 class SiteWorkerAccountsView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get(self, request, site_id):
 

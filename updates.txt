@@ -1,0 +1,22 @@
+BuildLedger changes (2026-11-20)
+accounts/models.py: Added token_version and social identity mapping.
+accounts/migrations/0002_security.py: Case-insensitive email unique constraint, token version and social identities. IMPORTANT: clean existing case-duplicate emails BEFORE migration.
+accounts/serializers.py: Normalize registration email, reject duplicates and validate password strength.
+accounts/authentication.py: Reject access tokens after logout/password reset.
+accounts/tokens.py: Versioned login/refresh JWTs; refresh rotation and blacklist.
+accounts/security_views.py: Global session revocation, 30-minute one-use reset links, Google verified ID token and Facebook Graph token verification. No automatic linking to existing emails.
+accounts/urls.py: Added logout, forgot/reset password and social auth endpoints.
+mail_service/service.py: Reusable SMTP plain-text/HTML email sender.
+config/settings.py: 10-minute access JWT, rotating refresh JWT, throttling, mail and OAuth env settings.
+requirements.txt: Google token verification and HTTP client dependencies.
+backup_database.py: PostgreSQL pg_dump custom-format consistent backup and transactional pg_restore. Needs matching PostgreSQL CLI installed.
+Frontend src/pages/PasswordRecovery.jsx: Email recovery request and password reset forms.
+Frontend src/pages/Login.jsx: Google and Facebook sign-in controls, forgot password link.
+Frontend src/App.jsx: Added recovery routes.
+Frontend src/context/AuthContext.jsx: Server logout revokes all JWTs (requires network success).
+Frontend src/api/axios.js: Avoid retry loops on public auth endpoints.
+IMPORTANT setup: Set GOOGLE_CLIENT_ID, FACEBOOK_APP_ID, FACEBOOK_APP_SECRET, FRONTEND_URL, EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD, DEFAULT_FROM_EMAIL, and VITE_GOOGLE_CLIENT_ID / VITE_FACEBOOK_APP_ID. Configure approved domains in Google Cloud / Meta developer console; never put FACEBOOK_APP_SECRET in frontend. Run pip install -r requirements.txt and python manage.py migrate. Existing login and registration routes remain unchanged.
+LIMITATIONS: Social identity linking to existing accounts intentionally disallowed to prevent email-based account takeover. Social providers may not provide an email. Email delivery and OAuth require external credentials. SMTP send is synchronous. Rate limiting uses DRF cache; production multi-instance deployment should use shared Redis cache and edge rate limiting. Frontend still uses localStorage JWTs; migrate to HttpOnly cookies to reduce XSS token exposure. No full database restore test or production deployment has been performed.
+Frontend src/pages/Dashboard.jsx: Refined gradient background, workspace header, and primary action styling; existing data/actions preserved.
+
+Backend update: branded shared email service and password reset, active-plan and unpaid-order guards, user row locking, captured payment reconciliation, overlapping legacy payment review flag, 15-minute owner cache session and logout, billing admin, safe API exception handler, IST display settings, private environment removed. See setup.txt and frontend_changes_required.txt for limitations and deployment.

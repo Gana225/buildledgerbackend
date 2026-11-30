@@ -1,3 +1,4 @@
+from billing.permissions import SubscriptionPermission
 from rest_framework import generics
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -13,7 +14,7 @@ class MaterialListCreateView(
 ):
 
     serializer_class = MaterialSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
 
@@ -46,7 +47,7 @@ class MaterialDetailView(
 ):
 
     serializer_class = MaterialSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
 

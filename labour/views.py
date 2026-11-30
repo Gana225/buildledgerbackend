@@ -1,3 +1,4 @@
+from billing.permissions import SubscriptionPermission
 from decimal import Decimal
 from django.db import transaction
 from django.db.models import Q
@@ -36,7 +37,7 @@ from .serializers import (
 class LabourListCreateView(generics.ListCreateAPIView):
 
     serializer_class = LabourSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
 
@@ -85,7 +86,7 @@ class LabourDetailView(
 ):
 
     serializer_class = LabourSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
 
@@ -99,7 +100,7 @@ class LabourAssignmentListCreateView(
 ):
 
     serializer_class = LabourAssignmentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_labour(self):
 
@@ -141,7 +142,7 @@ class LabourAssignmentDetailView(
 ):
 
     serializer_class = LabourAssignmentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
 
@@ -159,7 +160,7 @@ class LabourAssignmentDetailView(
 
 class LabourAssignmentOnDateView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get(self, request, labour_id):
 
@@ -234,7 +235,7 @@ class LabourSiteEntryListCreateView(
 ):
 
     serializer_class = LabourEntrySerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_site(self):
 
@@ -311,7 +312,7 @@ class LabourEntryDetailView(
 ):
 
     serializer_class = LabourEntrySerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
 
@@ -329,7 +330,7 @@ class LabourEntryDetailView(
 
 
 class LabourPaymentListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_site(self, site_id, user):
         try:
@@ -485,7 +486,7 @@ class LabourPaymentListCreateView(APIView):
         )
 
 class LabourAccountView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get(self, request, site_id, labour_id):
 
@@ -614,7 +615,7 @@ class LabourAccountView(APIView):
         })
 
 class DailyWorkView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     # ======================================================
     # SITE

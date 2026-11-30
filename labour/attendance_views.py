@@ -1,3 +1,4 @@
+from billing.permissions import SubscriptionPermission
 from calendar import monthrange
 from datetime import date
 
@@ -22,7 +23,7 @@ from .models import (
 class SiteAttendanceRegisterView(APIView):
     """Read-only monthly attendance data for one site."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get(self, request, site_id):
         try:

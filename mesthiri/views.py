@@ -1,3 +1,4 @@
+from billing.permissions import SubscriptionPermission
 from django.db.models import Q
 from rest_framework import generics
 from rest_framework.exceptions import NotFound, ValidationError
@@ -12,7 +13,7 @@ from labour.models import DailySiteWork
 
 class MesthiriListCreateView(generics.ListCreateAPIView):
     serializer_class = MesthiriSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
         queryset = Mesthiri.objects.filter(user=self.request.user).prefetch_related("assignments__site")
@@ -29,7 +30,7 @@ class MesthiriListCreateView(generics.ListCreateAPIView):
 
 class MesthiriDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = MesthiriSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
         return Mesthiri.objects.filter(user=self.request.user)
@@ -37,7 +38,7 @@ class MesthiriDetailView(generics.RetrieveUpdateDestroyAPIView):
 
 class MesthiriAssignmentListCreateView(generics.ListCreateAPIView):
     serializer_class = MesthiriAssignmentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_mesthiri(self):
         try:
@@ -56,14 +57,14 @@ class MesthiriAssignmentListCreateView(generics.ListCreateAPIView):
 
 class MesthiriAssignmentDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = MesthiriAssignmentSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
         return MesthiriAssignment.objects.filter(mesthiri__user=self.request.user).select_related("mesthiri", "site")
 
 
 class MesthiriAssignmentOnDateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get(self, request, mesthiri_id):
         entry_date = request.query_params.get("date")
@@ -85,7 +86,7 @@ class MesthiriAssignmentOnDateView(APIView):
 
 class MesthiriSiteEntryListCreateView(generics.ListCreateAPIView):
     serializer_class = MesthiriEntrySerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_site(self):
         try:
@@ -108,14 +109,14 @@ class MesthiriSiteEntryListCreateView(generics.ListCreateAPIView):
 
 class MesthiriEntryDetailView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = MesthiriEntrySerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
         return MesthiriEntry.objects.filter(mesthiri__user=self.request.user).select_related("mesthiri", "site")
 
 
 class MesthiriPaymentListCreateView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_site(self, site_id, user):
         try:
@@ -272,7 +273,7 @@ class MesthiriPaymentListCreateView(APIView):
         )
         
 class MesthiriAccountView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get(self, request, site_id, mesthiri_id):
 

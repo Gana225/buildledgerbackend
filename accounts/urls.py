@@ -1,14 +1,16 @@
 from django.urls import path
 
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-    TokenRefreshView,
-)
+from .tokens import LoginView, RefreshView
+from .security_views import logout, forgot_password, reset_password, social_login
 
 from .views import RegisterView, CurrentUserView
 
 
 urlpatterns = [
+    path("logout/", logout),
+    path("forgot-password/", forgot_password),
+    path("reset-password/", reset_password),
+    path("social/<str:provider>/", social_login),
     path(
         "register/",
         RegisterView.as_view(),
@@ -17,13 +19,13 @@ urlpatterns = [
 
     path(
         "login/",
-        TokenObtainPairView.as_view(),
+        LoginView.as_view(),
         name="login",
     ),
 
     path(
         "refresh/",
-        TokenRefreshView.as_view(),
+        RefreshView.as_view(),
         name="token_refresh",
     ),
 

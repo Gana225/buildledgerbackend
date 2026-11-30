@@ -1,3 +1,4 @@
+from billing.permissions import SubscriptionPermission
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 
@@ -8,7 +9,7 @@ from .serializers import SiteSerializer
 class SiteListCreateView(generics.ListCreateAPIView):
 
     serializer_class = SiteSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
         return Site.objects.filter(
@@ -24,7 +25,7 @@ class SiteListCreateView(generics.ListCreateAPIView):
 class SiteDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     serializer_class = SiteSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [SubscriptionPermission]
 
     def get_queryset(self):
         return Site.objects.filter(
