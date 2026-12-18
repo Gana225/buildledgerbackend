@@ -23,3 +23,5 @@ class EntitlementAdmin(admin.ModelAdmin):
     search_fields = ('user__username', 'user__email')
     autocomplete_fields = ('user',)
     ordering = ('-expires',)
+    
+#hi hello
