@@ -1,0 +1,160 @@
+name: BuildLedger production deployment
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Choose operation
+        type: choice
+        required: true
+        default: test-email
+        options:
+          - test-email
+          - test-failure
+          - check
+          - deploy
+
+permissions: {}
+
+concurrency:
+  group: buildledger-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    # Automatic pushes remain disabled until you explicitly enable them.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Run selected operation
+        id: operation
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode || 'deploy' }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          report="$RUNNER_TEMP/buildledger-report.txt"
+          : > "$report"
+          if [[ "$MODE" == test-email ]]; then
+            echo "RESULT: TEST SUCCESS. No deployment was performed." | tee "$report"
+            exit 0
+          fi
+          if [[ "$MODE" == test-failure ]]; then
+            echo "RESULT: INTENTIONAL TEST FAILURE. No server changes were made." | tee "$report"
+            exit 42
+          fi
+          if [[ -z "$DEPLOY_HOST" || -z "$DEPLOY_SSH_KEY" || -z "$DEPLOY_KNOWN_HOSTS" ]]; then
+            echo "ERROR: Required SSH secrets are missing." | tee "$report"
+            exit 1
+          fi
+          [[ "$DEPLOY_HOST" =~ ^[[:alnum:].:-]+$ ]] || { echo "ERROR: Invalid deployment host." | tee "$report"; exit 1; }
+          ssh_dir="$(mktemp -d "$RUNNER_TEMP/buildledger-ssh.XXXXXX")"
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          chmod 600 "$ssh_dir/key" "$ssh_dir/known_hosts"
+          if [[ "$MODE" == check ]]; then
+            remote_command=check
+          elif [[ "$MODE" == deploy && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            remote_command="deploy $GITHUB_SHA"
+          else
+            echo "ERROR: Invalid workflow operation." | tee "$report"
+            exit 1
+          fi
+          # pipefail preserves SSH/deployment errors even when tee succeeds.
+          ssh -F /dev/null -T -p 22 -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" \
+            -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
+            "ubuntu@$DEPLOY_HOST" "$remote_command" 2>&1 | tee "$report"
+
+      - name: Email deployment report
+        if: always()
+        shell: bash
+        env:
+          MODE: ${{ inputs.mode || 'deploy' }}
+          OUTCOME: ${{ steps.operation.outcome }}
+          SMTP_HOST: ${{ vars.SMTP_HOST || 'smtp.hostinger.com' }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '465' }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
+        run: |
+          python3 - <<'PY'
+          import datetime, os, pathlib, smtplib, ssl, time
+          from email.message import EmailMessage
+
+          e = os.environ
+          outcome = e.get("OUTCOME", "unknown").upper()
+          operation = e.get("MODE", "deploy")
+          path = pathlib.Path(e["RUNNER_TEMP"]) / "buildledger-report.txt"
+          report = path.read_text(errors="replace")[-24000:] if path.exists() else "The operation did not produce a report."
+          required = ("SMTP_HOST", "SMTP_PORT", "SMTP_USERNAME", "SMTP_PASSWORD", "NOTIFY_EMAIL")
+          if not all(e.get(name) for name in required):
+              raise SystemExit("SMTP notification configuration is incomplete.")
+          port = int(e["SMTP_PORT"])
+          if port not in (465, 587):
+              raise SystemExit("Use a supported TLS SMTP port: 465 or 587.")
+          # Only controlled deployment summaries are transmitted. Do not email
+          # the complete private server log, environment, or database contents.
+          status = outcome
+          for line in report.splitlines():
+              if line.startswith("RESULT: "):
+                  status = line.removeprefix("RESULT: ")
+          if outcome != "SUCCESS" and not status.startswith(("FAILED", "INTENTIONAL")):
+              status = outcome
+          msg = EmailMessage()
+          msg["From"] = e["SMTP_USERNAME"]
+          msg["To"] = e["NOTIFY_EMAIL"]
+          msg["Subject"] = f"[BuildLedger] {outcome}: {operation}"
+          msg.set_content(
+              f"BUILDLEDGER PRODUCTION REPORT\n\n"
+              f"Status: {status}\n"
+              f"Operation: {operation}\n"
+              f"UTC time: {datetime.datetime.now(datetime.timezone.utc).isoformat()}\n"
+              f"Repository: {e['GITHUB_REPOSITORY']}\n"
+              f"Branch: {e['GITHUB_REF_NAME']}\n"
+              f"Requested commit: {e['GITHUB_SHA']}\n"
+              f"Triggered by: {e['GITHUB_ACTOR']}\n"
+              f"Website: https://api.ganatech.online/\n"
+              f"Actions run: {e['GITHUB_SERVER_URL']}/{e['GITHUB_REPOSITORY']}/actions/runs/{e['GITHUB_RUN_ID']}\n\n"
+              f"DEPLOYMENT DETAILS\n{'-'*55}\n{report}\n"
+              f"{'-'*55}\n"
+              "For complete tracebacks, inspect the private log path on Ubuntu. "
+              "If migration started, never automatically overwrite or restore production data.\n"
+          )
+          ctx = ssl.create_default_context()
+          # Retry transient SMTP connections, not rejected credentials.
+          for attempt in range(1, 4):
+              try:
+                  if port == 465:
+                      with smtplib.SMTP_SSL(e["SMTP_HOST"], port, timeout=30, context=ctx) as smtp:
+                          smtp.login(e["SMTP_USERNAME"], e["SMTP_PASSWORD"])
+                          smtp.send_message(msg)
+                  else:
+                      with smtplib.SMTP(e["SMTP_HOST"], port, timeout=30) as smtp:
+                          smtp.ehlo()
+                          smtp.starttls(context=ctx)
+                          smtp.ehlo()
+                          smtp.login(e["SMTP_USERNAME"], e["SMTP_PASSWORD"])
+                          smtp.send_message(msg)
+                  print("SMTP server accepted deployment report.")
+                  break
+              except smtplib.SMTPAuthenticationError:
+                  raise SystemExit("SMTP authentication rejected. Verify mailbox username and password.")
+              except (OSError, smtplib.SMTPException) as err:
+                  print(f"SMTP attempt {attempt} failed: {type(err).__name__}")
+                  if attempt == 3:
+                      raise SystemExit("Unable to deliver report. Review GitHub Actions notifications/logs.")
+                  time.sleep(5 * attempt)
+          PY
