@@ -1,28 +1,33 @@
-name: Update ENV & Restart
+name: Batch Update ENV & Restart
 on:
   workflow_dispatch:
     inputs:
-      key:
-        description: "ENV key (e.g. DEBUG)"
-        required: true
-      value:
-        description: "New value (e.g. False)"
+      env_lines:
+        description: "KEY=VALUE pairs (separate with | e.g. DEBUG=False|PORT=8000)"
         required: true
 
 jobs:
   update:
     runs-on: ubuntu-latest
     steps:
-      - name: Update .env and restart Gunicorn
+      - name: Update multiple vars and restart Gunicorn
         uses: appleboy/ssh-action@v1
+        env:
+          ENV_LINES: ${{ inputs.env_lines }}
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ubuntu
           key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: ENV_LINES
           script: |
             cd ~/buildledgerbackend
             cp .env .env.bak
-            sed -i "/^${{ inputs.key }}=/d" .env
-            echo "${{ inputs.key }}=${{ inputs.value }}" >> .env
+            IFS='|' read -ra PAIRS <<< "$ENV_LINES"
+            for pair in "${PAIRS[@]}"; do
+              key="${pair%%=*}"
+              [ -n "$key" ] || continue
+              sed -i "/^${key}=/d" .env
+              echo "$pair" >> .env
+            done
             sudo systemctl restart buildledger.service
             sudo systemctl is-active --quiet buildledger.service || (cp .env.bak .env && sudo systemctl restart buildledger.service && exit 1)
