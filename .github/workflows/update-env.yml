@@ -1,0 +1,28 @@
+name: Update ENV & Restart
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: "ENV key (e.g. DEBUG)"
+        required: true
+      value:
+        description: "New value (e.g. False)"
+        required: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update .env and restart Gunicorn
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ubuntu
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          script: |
+            cd ~/buildledgerbackend
+            cp .env .env.bak
+            sed -i "/^${{ inputs.key }}=/d" .env
+            echo "${{ inputs.key }}=${{ inputs.value }}" >> .env
+            sudo systemctl restart buildledger.service
+            sudo systemctl is-active --quiet buildledger.service || (cp .env.bak .env && sudo systemctl restart buildledger.service && exit 1)
