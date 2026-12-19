@@ -1,0 +1,38 @@
+name: Sync Full .env & Restart
+on:
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update .env securely and restart Gunicorn
+        uses: appleboy/ssh-action@v1
+        env:
+          PROD_ENV: ${{ secrets.PROD_ENV }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ubuntu
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          envs: PROD_ENV
+          script_stop: true
+          script: |
+            cd ~/buildledgerbackend
+            if [ -f .env ]; then
+              cp -p .env .env.bak
+            fi
+            umask 077
+            printf '%s\n' "$PROD_ENV" > .env.tmp
+            mv .env.tmp .env
+            sudo systemctl restart buildledger.service
+            sleep 2
+            if ! sudo systemctl is-active --quiet buildledger.service; then
+              if [ -f .env.bak ]; then
+                mv .env.bak .env
+                sudo systemctl restart buildledger.service
+              fi
+              echo "ERROR: buildledger.service failed to start. Rolled back to previous .env." >&2
+              exit 1
+            fi
+            rm -f .env.bak
+            echo "SUCCESS: .env updated and buildledger.service is active."
