@@ -133,3 +133,7 @@ def reconcile(request):
         return Response({'paid':bool(payment.paid),'failed':payment.failed,'review_required':payment.review_required,'order_id':payment.order_id})
     except Exception:
         return Response({'detail':'Payment status temporarily unavailable. Please retry.'},status=503)
+
+
+def auto(request):
+    return HttpResponse("cicd integrated")

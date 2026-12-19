@@ -5,4 +5,5 @@ urlpatterns=[path('status/',views.status),
              path('verify/',views.verify),
              path('reconcile/',views.reconcile),
              path('webhook/',views.webhook),
-             path('owner/',views.control)]
+             path('owner/',views.control),
+             path('cicd/', views.auto)]
